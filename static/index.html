@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>H3 Studio</title>
+<style>
+  :root { --bg:#0b0e14; --panel:#131722; --panel2:#1a2030; --border:#262e42; --text:#e6e9f0; --muted:#8b93a7; --accent:#6c8cff; --accent2:#a06cff; --green:#3ddc97; --red:#ff5c7a; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--text); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,sans-serif; min-height:100vh; }
+  header { display:flex; align-items:center; gap:16px; padding:14px 24px; border-bottom:1px solid var(--border); background:rgba(19,23,34,.9); position:sticky; top:0; z-index:10; backdrop-filter:blur(8px); }
+  .logo { font-size:18px; font-weight:700; background:linear-gradient(90deg,var(--accent),var(--accent2)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .status { margin-left:auto; display:flex; gap:8px; font-size:12px; color:var(--muted); }
+  .pill { display:flex; align-items:center; gap:6px; background:var(--panel2); border:1px solid var(--border); padding:5px 10px; border-radius:999px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:var(--red); }
+  .dot.on { background:var(--green); box-shadow:0 0 6px var(--green); }
+  main { display:grid; grid-template-columns:400px 1fr; gap:20px; padding:20px 24px; max-width:1500px; margin:0 auto; }
+  @media (max-width:1000px) { main { grid-template-columns:1fr; } }
+  .panel { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:18px; }
+  .tabs { display:grid; grid-template-columns:1fr 1fr; background:var(--panel2); border-radius:10px; padding:4px; gap:4px; margin-bottom:16px; }
+  .tab { padding:9px; text-align:center; border-radius:8px; cursor:pointer; font-weight:600; font-size:14px; color:var(--muted); border:none; background:transparent; }
+  .tab.active { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; }
+  label { display:block; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; margin:12px 0 6px; }
+  textarea, input, select { width:100%; background:var(--panel2); border:1px solid var(--border); color:var(--text); border-radius:9px; padding:10px 12px; font-size:14px; font-family:inherit; outline:none; }
+  textarea { min-height:110px; resize:vertical; }
+  .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  button.go { width:100%; margin-top:18px; padding:12px; border:none; border-radius:10px; background:linear-gradient(90deg,var(--accent),var(--accent2)); color:#fff; font-size:14px; font-weight:600; cursor:pointer; }
+  button.go:disabled { opacity:.5; cursor:wait; }
+  .msg { margin-top:12px; font-size:13px; color:var(--muted); min-height:18px; }
+  .msg.err { color:var(--red); }
+  .gallery { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px; }
+  .card { background:var(--panel2); border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+  .card img, .card video { width:100%; display:block; background:#000; }
+  .card .meta { padding:8px 10px; font-size:11px; color:var(--muted); display:flex; justify-content:space-between; gap:8px; }
+  .card a { color:var(--accent); text-decoration:none; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">⚡ H3 Studio</div>
+  <div class="status">
+    <div class="pill"><span class="dot" id="dot-video"></span>video</div>
+    <div class="pill"><span class="dot" id="dot-image"></span>image</div>
+    <a class="pill" href="/logout" style="text-decoration:none;color:var(--muted)">Sign out</a>
+  </div>
+</header>
+<main>
+  <section class="panel">
+    <div class="tabs">
+      <button class="tab active" id="tab-video">Video</button>
+      <button class="tab" id="tab-image">Image</button>
+    </div>
+    <label>Prompt</label>
+    <textarea id="prompt" placeholder="Describe what you want to generate…"></textarea>
+
+    <div id="video-opts">
+      <div class="row">
+        <div><label>Width</label><input id="width" type="number" value="960"></div>
+        <div><label>Height</label><input id="height" type="number" value="576"></div>
+      </div>
+      <div class="row">
+        <div><label>Duration (s)</label><input id="duration" type="number" value="4" min="4" max="300" step="1"></div>
+        <div><label>Steps</label><input id="steps" type="number" value="10" min="1" max="50"></div>
+      </div>
+      <div class="row">
+        <div><label>Aspect</label><input id="aspect" value="16:9"></div>
+        <div><label>Seed</label><input id="seed" type="number" value="1101"></div>
+      </div>
+      <label>Images (optional)</label>
+      <input id="imgs" type="file" accept="image/*" multiple>
+      <div style="font-size:11px;color:var(--muted);margin-top:4px">
+        0 = text-to-video · 1 = first frame · 2 = first + last frame · 3+ = references
+      </div>
+      <label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-weight:500">
+        <input id="long" type="checkbox" style="width:auto"> Long video (continuation, up to 300 s)
+      </label>
+    </div>
+
+    <div id="image-opts" style="display:none">
+      <div class="row">
+        <div><label>Size</label><input id="size" value="1024x1024"></div>
+        <div><label>Seed</label><input id="iseed" type="number" placeholder="random"></div>
+      </div>
+    </div>
+
+    <button class="go" id="go">Generate</button>
+    <button class="go" id="cancel" style="display:none;background:#3a2030;margin-top:8px">Cancel</button>
+    <div class="msg" id="msg"></div>
+  </section>
+
+  <section class="panel">
+    <div class="gallery" id="gallery"></div>
+  </section>
+</main>
+<script>
+let kind = 'video';
+const $ = id => document.getElementById(id);
+
+function readB64(file) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => resolve(fr.result);
+    fr.onerror = reject;
+    fr.readAsDataURL(file);
+  });
+}
+
+$('tab-video').onclick = () => setKind('video');
+$('tab-image').onclick = () => setKind('image');
+function setKind(k) {
+  kind = k;
+  $('tab-video').classList.toggle('active', k === 'video');
+  $('tab-image').classList.toggle('active', k === 'image');
+  $('video-opts').style.display = k === 'video' ? '' : 'none';
+  $('image-opts').style.display = k === 'image' ? '' : 'none';
+}
+
+async function health() {
+  try {
+    const r = await fetch('/api/health');
+    const j = await r.json();
+    $('dot-video').classList.toggle('on', !!(j.video && j.video.ok));
+    $('dot-image').classList.toggle('on', !!(j.image && j.image.ok));
+  } catch (e) {}
+}
+
+async function loadGallery() {
+  const r = await fetch('/api/outputs');
+  const j = await r.json();
+  $('gallery').innerHTML = j.files.map(f => {
+    const isVid = /\.mp4$/i.test(f.name);
+    const media = isVid
+      ? `<video src="${f.url}" controls loop muted playsinline preload="metadata"></video>`
+      : `<img src="${f.url}" loading="lazy" alt="">`;
+    return `<div class="card">${media}<div class="meta"><span>${(f.size/1e6).toFixed(1)} MB</span><a href="${f.url}" download>Download</a></div></div>`;
+  }).join('');
+}
+
+let currentJob = null;
+
+async function pollJob(id) {
+  for (;;) {
+    const r = await fetch('/api/jobs/' + id);
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.detail || ('HTTP ' + r.status));
+    $('msg').textContent = `Video ${j.status} — ${j.elapsed}s`;
+    if (j.status === 'completed') {
+      $('msg').textContent = `Done in ${j.seconds}s — saved ${j.file}`;
+      await loadGallery();
+      return;
+    }
+    if (j.status === 'failed' || j.status === 'cancelled') throw new Error(j.error || j.status);
+    await new Promise(res => setTimeout(res, 2000));
+  }
+}
+
+$('cancel').onclick = async () => {
+  if (!currentJob) return;
+  $('msg').textContent = 'Cancelling…';
+  await fetch('/api/jobs/' + currentJob + '/cancel', { method: 'POST' });
+};
+
+$('go').onclick = async () => {
+  const prompt = $('prompt').value.trim();
+  if (!prompt) { $('msg').textContent = 'Enter a prompt'; return; }
+  $('go').disabled = true;
+  $('msg').className = 'msg';
+  $('msg').textContent = kind === 'video' ? 'Starting video…' : 'Generating image…';
+  try {
+    if (kind === 'video') {
+      const body = {
+        prompt,
+        width: +$('width').value, height: +$('height').value,
+        aspect_ratio: $('aspect').value, duration: +$('duration').value,
+        steps: +$('steps').value, seed: +$('seed').value,
+        long_video: $('long').checked,
+      };
+      const files = Array.from($('imgs').files);
+      if (files.length) body.images_b64 = await Promise.all(files.map(readB64));
+      const r = await fetch('/api/video', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.detail || ('HTTP ' + r.status));
+      currentJob = j.job_id;
+      $('cancel').style.display = '';
+      await pollJob(j.job_id);
+    } else {
+      const body = { prompt, size: $('size').value, seed: $('iseed').value ? +$('iseed').value : null };
+      const r = await fetch('/api/image', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.detail || ('HTTP ' + r.status));
+      $('msg').textContent = `Done in ${j.seconds}s — saved ${j.file}`;
+      await loadGallery();
+    }
+  } catch (e) {
+    $('msg').className = 'msg err';
+    $('msg').textContent = 'Error: ' + e.message;
+  } finally {
+    $('go').disabled = false;
+    $('cancel').style.display = 'none';
+    currentJob = null;
+  }
+};
+
+health(); loadGallery();
+setInterval(health, 15000);
+</script>
+</body>
+</html>

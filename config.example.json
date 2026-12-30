@@ -1,0 +1,10 @@
+{
+  "video_url": "http://192.168.1.45:8000",
+  "image_url": "http://192.168.1.71:8000",
+  "api_key": "sk-aikenx",
+  "auth_user": "aiken",
+  "auth_password": "aiken123",
+  "outputs_dir": "outputs",
+  "host": "127.0.0.1",
+  "port": 8080
+}
