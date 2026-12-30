@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
@@ -27,6 +28,14 @@ OUT.mkdir(exist_ok=True)
 client = H3Client(CFG["video_url"], CFG["image_url"], CFG.get("api_key"))
 app = FastAPI(title="H3 Studio")
 app.add_middleware(AuthMiddleware)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    max_age=600,
+)
 app.include_router(auth_router)
 
 

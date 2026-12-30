@@ -96,6 +96,27 @@
 let kind = 'video';
 const $ = id => document.getElementById(id);
 
+try {
+  const _t = new URL(location.href).searchParams.get('token');
+  if (_t) localStorage.setItem('h3_token', _t);
+} catch (e) {}
+
+function authToken() {
+  try { return localStorage.getItem('h3_token') || ''; } catch (e) { return ''; }
+}
+
+function mediaToken() {
+  const t = authToken();
+  return t ? '?token=' + encodeURIComponent(t) : '';
+}
+
+function apiFetch(path, opts) {
+  opts = opts || {};
+  const t = authToken();
+  if (t) opts.headers = Object.assign({}, opts.headers || {}, { Authorization: 'Bearer ' + t });
+  return fetch(path, opts);
+}
+
 function readB64(file) {
   return new Promise((resolve, reject) => {
     const fr = new FileReader();
@@ -117,7 +138,7 @@ function setKind(k) {
 
 async function health() {
   try {
-    const r = await fetch('/api/health');
+    const r = await apiFetch('/api/health');
     const j = await r.json();
     $('dot-video').classList.toggle('on', !!(j.video && j.video.ok));
     $('dot-image').classList.toggle('on', !!(j.image && j.image.ok));
@@ -125,14 +146,14 @@ async function health() {
 }
 
 async function loadGallery() {
-  const r = await fetch('/api/outputs');
+  const r = await apiFetch('/api/outputs');
   const j = await r.json();
   $('gallery').innerHTML = j.files.map(f => {
     const isVid = /\.mp4$/i.test(f.name);
     const media = isVid
-      ? `<video src="${f.url}" controls loop muted playsinline preload="metadata"></video>`
-      : `<img src="${f.url}" loading="lazy" alt="">`;
-    return `<div class="card">${media}<div class="meta"><span>${(f.size/1e6).toFixed(1)} MB</span><a href="${f.url}" download>Download</a></div></div>`;
+      ? `<video src="${f.url}${mediaToken()}" controls loop muted playsinline preload="metadata"></video>`
+      : `<img src="${f.url}${mediaToken()}" loading="lazy" alt="">`;
+    return `<div class="card">${media}<div class="meta"><span>${(f.size/1e6).toFixed(1)} MB</span><a href="${f.url}${mediaToken()}" download>Download</a></div></div>`;
   }).join('');
 }
 
@@ -140,7 +161,7 @@ let currentJob = null;
 
 async function pollJob(id) {
   for (;;) {
-    const r = await fetch('/api/jobs/' + id);
+    const r = await apiFetch('/api/jobs/' + id);
     const j = await r.json();
     if (!r.ok) throw new Error(j.detail || ('HTTP ' + r.status));
     $('msg').textContent = `Video ${j.status} — ${j.elapsed}s`;
@@ -157,7 +178,7 @@ async function pollJob(id) {
 $('cancel').onclick = async () => {
   if (!currentJob) return;
   $('msg').textContent = 'Cancelling…';
-  await fetch('/api/jobs/' + currentJob + '/cancel', { method: 'POST' });
+  await apiFetch('/api/jobs/' + currentJob + '/cancel', { method: 'POST' });
 };
 
 $('go').onclick = async () => {
@@ -177,7 +198,7 @@ $('go').onclick = async () => {
       };
       const files = Array.from($('imgs').files);
       if (files.length) body.images_b64 = await Promise.all(files.map(readB64));
-      const r = await fetch('/api/video', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+      const r = await apiFetch('/api/video', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.detail || ('HTTP ' + r.status));
       currentJob = j.job_id;
@@ -185,7 +206,7 @@ $('go').onclick = async () => {
       await pollJob(j.job_id);
     } else {
       const body = { prompt, size: $('size').value, seed: $('iseed').value ? +$('iseed').value : null };
-      const r = await fetch('/api/image', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
+      const r = await apiFetch('/api/image', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.detail || ('HTTP ' + r.status));
       $('msg').textContent = `Done in ${j.seconds}s — saved ${j.file}`;

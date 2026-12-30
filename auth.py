@@ -110,6 +110,25 @@ LOGIN_HTML = """<!DOCTYPE html>
     <button type="submit">Sign in</button>
     {error}
   </form>
+<script>
+(function(){
+  var f = document.querySelector('form');
+  if (!f) return;
+  f.addEventListener('submit', async function(e){
+    e.preventDefault();
+    var body = {username: f.username.value, password: f.password.value, next: f.next.value || '/'};
+    try {
+      var r = await fetch('/login', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)});
+      if (!r.ok) { location.reload(); return; }
+      var j = await r.json();
+      try { localStorage.setItem('h3_token', j.token); } catch (e) {}
+      document.cookie = 'h3_session=' + j.token + '; path=/; max-age=' + (j.expires_in || 604800) + '; SameSite=Lax';
+      var nxt = body.next || '/';
+      location.href = nxt + (nxt.indexOf('?') >= 0 ? '&' : '?') + 'token=' + encodeURIComponent(j.token);
+    } catch (err) { f.submit(); }
+  });
+})();
+</script>
 </body>
 </html>
 """
@@ -183,6 +202,14 @@ class AuthMiddleware(BaseHTTPMiddleware):
         token = request.cookies.get(COOKIE_NAME)
         if token:
             user = verify_token(token)
+        if not user:
+            qtok = request.query_params.get("token")
+            if qtok:
+                user = verify_token(qtok)
+        if not user:
+            auth_header = request.headers.get("authorization", "")
+            if auth_header.lower().startswith("bearer "):
+                user = verify_token(auth_header.split(" ", 1)[1].strip())
         if not user:
             if path.startswith(API_PREFIXES):
                 return JSONResponse({"detail": "authentication required"}, status_code=401)
